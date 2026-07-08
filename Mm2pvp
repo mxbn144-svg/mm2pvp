@@ -1,0 +1,128 @@
+-- Скрипт для игры MM2 PVP (тренировочный режим)
+-- РАБОТАЕТ ТОЛЬКО В ЭТОЙ ИГРЕ!
+local player = game.Players.LocalPlayer
+local mouse = player:GetMouse()
+
+-- ===== СОЗДАНИЕ МЕНЮ =====
+local screenGui = Instance.new("ScreenGui")
+screenGui.Parent = player.PlayerGui
+
+local mainFrame = Instance.new("Frame")
+mainFrame.Size = UDim2.new(0, 220, 0, 320)
+mainFrame.Position = UDim2.new(0.01, 0, 0.1, 0)
+mainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 30)
+mainFrame.BackgroundTransparency = 0.15
+mainFrame.Active = true
+mainFrame.Draggable = true
+mainFrame.Parent = screenGui
+
+-- Заголовок
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, 0, 0, 35)
+title.Text = "🎯 MM2 PVP Меню"
+title.TextColor3 = Color3.fromRGB(255, 200, 50)
+title.BackgroundTransparency = 1
+title.TextScaled = true
+title.Parent = mainFrame
+
+-- ===== КНОПКИ =====
+local function createButton(text, pos, color, callback)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(0.9, 0, 0, 35)
+    btn.Position = UDim2.new(0.05, 0, pos, 0)
+    btn.Text = text
+    btn.BackgroundColor3 = color
+    btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btn.Parent = mainFrame
+    btn.MouseButton1Click:Connect(callback)
+    return btn
+end
+
+-- Переменные для функций
+local espEnabled = false
+local aimbotEnabled = false
+local autoShootEnabled = false
+local espLines = {}
+
+-- ESP (подсветка врагов)
+createButton("👁 ESP (вкл/выкл)", 0.15, Color3.fromRGB(0, 150, 255), function()
+    espEnabled = not espEnabled
+    if espEnabled then
+        -- Создаём подсветку для всех игроков
+        for _, plr in pairs(game.Players:GetPlayers()) do
+            if plr ~= player and plr.Character then
+                local highlight = Instance.new("Highlight")
+                highlight.Parent = plr.Character
+                highlight.FillColor = Color3.fromRGB(255, 0, 0)
+                highlight.FillTransparency = 0.5
+                highlight.OutlineColor = Color3.fromRGB(255, 255, 255)
+                espLines[plr] = highlight
+            end
+        end
+        -- Отслеживаем новых игроков
+        game.Players.PlayerAdded:Connect(function(plr)
+            if espEnabled and plr ~= player then
+                plr.CharacterAdded:Connect(function(char)
+                    local highlight = Instance.new("Highlight")
+                    highlight.Parent = char
+                    highlight.FillColor = Color3.fromRGB(255, 0, 0)
+                    highlight.FillTransparency = 0.5
+                    espLines[plr] = highlight
+                end)
+            end
+        end)
+    else
+        -- Удаляем подсветку
+        for _, highlight in pairs(espLines) do
+            highlight:Destroy()
+        end
+        espLines = {}
+    end
+end)
+
+-- Aimbot
+createButton("🎯 Aimbot (вкл/выкл)", 0.35, Color3.fromRGB(255, 100, 0), function()
+    aimbotEnabled = not aimbotEnabled
+end)
+
+-- Автострельба
+createButton("🔫 Автострельба", 0.55, Color3.fromRGB(200, 0, 0), function()
+    autoShootEnabled = not autoShootEnabled
+    if autoShootEnabled then
+        game:GetService("RunService").Heartbeat:Connect(function()
+            if autoShootEnabled and aimbotEnabled then
+                -- Имитация клика мыши
+                mouse.Button1Down:Click()
+                wait(0.1)
+                mouse.Button1Up:Click()
+            end
+        end)
+    end
+end)
+
+-- Скорость
+createButton("💨 Скорость x2", 0.75, Color3.fromRGB(0, 200, 100), function()
+    local char = player.Character
+    if char and char:FindFirstChild("Humanoid") then
+        local hum = char.Humanoid
+        if hum.WalkSpeed == 16 then
+            hum.WalkSpeed = 32
+        else
+            hum.WalkSpeed = 16
+        end
+    end
+end)
+
+-- ===== ЗАКРЫТИЕ =====
+local closeBtn = Instance.new("TextButton")
+closeBtn.Size = UDim2.new(0.3, 0, 0, 25)
+closeBtn.Position = UDim2.new(0.7, 0, 0.92, 0)
+closeBtn.Text = "✕"
+closeBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+closeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+closeBtn.Parent = mainFrame
+closeBtn.MouseButton1Click:Connect(function()
+    screenGui:Destroy()
+end)
+
+print("✅ Меню загружено! Используйте только в MM2 PVP!")
